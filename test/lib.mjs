@@ -12,7 +12,7 @@ export async function launch({ browser = 'chromium', viewport = { width: 844, he
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|favicon|sw\.js/.test(m.text())) errors.push(m.text()); });
-  if (storage) await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
+  if (storage) await page.addInitScript((s) => { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
   await page.goto(url);
   await page.waitForFunction(() => window.__title, null, { timeout: 30000 });
   await sleep(600);

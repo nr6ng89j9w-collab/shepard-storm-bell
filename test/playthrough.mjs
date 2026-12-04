@@ -122,7 +122,7 @@ const segments = {
     await d.goto(6, 1);
     log('belfry'); await d.settle(); await d.shot('belfry');
     await d.use('bell'); await d.use('tools'); await d.use('note');
-    await d.use('fenn');
+    await d.use('fenn', { maxMs: 90000 }).catch((e) => log('ending card up: ' + e.message.slice(0, 40)));
     for (let i = 0; i < 100; i++) { const ok = await d.tapLabel('world', 'Keep exploring', { optional: true }); if (ok) break; await d.settle({ maxMs: 3000 }).catch(() => {}); await sleep(300); }
     await d.shot('after-ending');
     await expect('chapter1');

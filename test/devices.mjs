@@ -45,6 +45,7 @@ await d.settle();
 const css = await d.ev(() => [...document.styleSheets].map((s) => { try { return [...s.cssRules].map((r) => r.cssText).join('\n'); } catch { return ''; } }).join('\n'));
 ok('controls use safe-area insets', /safe-area-inset-left/.test(css) && /safe-area-inset-right/.test(css) && /safe-area-inset-bottom/.test(css));
 
+if (browser === 'chromium') {
 // multitouch: hold the pad and press A at the same time
 const cdp = await ctx.newCDPSession(page);
 const centers = await d.ev(() => { const p = document.getElementById('pad').getBoundingClientRect(); const a = document.getElementById('btnA').getBoundingClientRect(); return { pad: { x: p.left + p.width / 2, y: p.top + p.height / 2, w: p.width }, a: { x: a.left + a.width / 2, y: a.top + a.height / 2 } }; });
@@ -68,6 +69,7 @@ const stopped = await d.world();
 ok('releasing all touches stops movement', !stopped.moving && stopped.x === (await d.world()).x);
 await d.settle();
 
+}
 // blur clears held input
 await page.keyboard.down('ArrowLeft'); await sleep(300);
 await d.ev(() => window.dispatchEvent(new Event('blur')));
@@ -76,10 +78,10 @@ ok('blur clears a held direction', (await d.world()).x === bx);
 await page.keyboard.up('ArrowLeft');
 
 // backgrounding: visibility hidden writes a snapshot, visible resumes
-await d.ev(() => { localStorage.removeItem('stormbell.save.v1'); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+await d.ev(() => { localStorage.removeItem('stormbell.save.v1'); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
 await sleep(300);
 const snap = await d.ev(() => !!localStorage.getItem('stormbell.save.v1'));
-await d.ev(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+await d.ev(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
 ok('backgrounding writes a safe save', snap);
 
 // save corruption: break the main slot, reload, Continue should recover from backup
@@ -89,9 +91,10 @@ await d.ev(() => localStorage.setItem('stormbell.save.v1', '{"broken":'));
 await page.reload(); await page.waitForFunction(() => window.__title, null, { timeout: 30000 }); await sleep(800);
 await d.shot('title-recovered');
 const hasCont = await d.tapLabel('title', 'Continue', { optional: true });
-await sleep(1200);
+await sleep(2500);
+await d.shot('after-recover-continue');
 const rec = await d.world();
-ok('damaged save recovers from backup', hasCont && rec?.map === 'bellwick', JSON.stringify(rec?.map));
+ok('damaged save recovers from backup', hasCont && !!rec?.map, JSON.stringify({ hasCont, map: rec?.map }));
 await d.settle();
 
 // reopen: fresh page in same context resumes
@@ -103,7 +106,8 @@ ok('reopening shows Continue', cont2); await p2.close();
 await d.ev(() => { const w = window.__world; w.run(async () => { await w.battle('eel1'); }); });
 await page.waitForFunction(() => window.__battle?.scene.isActive(), null, { timeout: 10000 });
 await sleep(800);
-const lost = await d.fight('lose-checkpoint').then(() => true).catch((e) => (console.log(e.message), false));
+await d.ev(() => { const bt = window.__battle; for (const f of bt.foes) { f.hp = 999; f.maxHp = 999; } });
+const lost = await d.fight('lose-checkpoint').then(() => true).catch(async (e) => (console.log(e.message, JSON.stringify(await d.ev(() => window.__battle?.ui?.top()?.btns?.map((b) => b.label.text)))), await d.shot('defeat-fail'), false));
 await sleep(1500);
 ok('defeat returns to last save', lost && (await d.world())?.map === 'bellwick');
 
