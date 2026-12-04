@@ -111,6 +111,35 @@ const lost = await d.fight('lose-checkpoint').then(() => true).catch(async (e) =
 await sleep(1500);
 ok('defeat returns to last save', lost && (await d.world())?.map === 'bellwick');
 
+// stalled cutscene: the stuck button appears and recovers
+await d.settle();
+await d.ev(() => { const w = window.__world; w.run(() => new Promise(() => {})); });
+await sleep(13500);
+const stuckVis = await d.ev(() => getComputedStyle(document.getElementById('stuck')).display !== 'none');
+if (stuckVis) { const r = await d.ev(() => { const b = document.getElementById('stuck').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); await d.tap(r.x, r.y); await sleep(800); }
+const afterStuck = await d.world();
+ok('stalled script shows a working "Stuck?" button', stuckVis && afterStuck.busy === 0);
+// D-pad drag: slide finger from right to up without lifting
+{
+  const cdp2 = await ctx.newCDPSession(page);
+  const c = await d.ev(() => { const p = document.getElementById('pad').getBoundingClientRect(); return { x: p.left + p.width / 2, y: p.top + p.height / 2, w: p.width }; });
+  await cdp2.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x + c.w * 0.3, y: c.y, id: 7 }] });
+  await sleep(200);
+  const d1 = await d.ev(() => document.getElementById('pad').dataset.dir);
+  await cdp2.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: c.x, y: c.y - c.w * 0.3, id: 7 }] });
+  await sleep(200);
+  const d2 = await d.ev(() => document.getElementById('pad').dataset.dir);
+  await cdp2.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(200);
+  const d3 = await d.ev(() => document.getElementById('pad').dataset.dir);
+  ok('D-pad follows a sliding finger', d1 === 'right' && d2 === 'up' && !d3, `${d1} -> ${d2} -> '${d3}'`);
+  await d.settle();
+}
+// an unexpected error shows the recovery card instead of a frozen screen
+await d.ev(() => setTimeout(() => { throw new Error('test crash'); }, 0));
+await sleep(500);
+ok('crash shows the reload card', await d.ev(() => getComputedStyle(document.getElementById('oops')).display !== 'none'));
+await d.shot('oops-card');
 console.log('errors:', errors);
 const fails = results.filter((r) => !r.pass);
 console.log(`RESULT ${fails.length ? 'FAIL' : 'PASS'} ${results.length - fails.length}/${results.length}`);

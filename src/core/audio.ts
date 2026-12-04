@@ -53,12 +53,12 @@ export function unlockAudio() {
       const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);
       if (pending) { const p = pending; pending = null; playMusic(p, true); }
     }
-    if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+    if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
   } catch { /* audio is optional */ }
 }
 
-export function suspendAudio() { try { ctx?.suspend(); } catch { /* ignore */ } }
-export function resumeAudio() { try { if (ctx && ctx.state !== 'running') ctx.resume(); } catch { /* ignore */ } }
+export function suspendAudio() { try { ctx?.suspend().catch(() => {}); } catch { /* ignore */ } }
+export function resumeAudio() { try { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); } catch { /* ignore */ } }
 export const audioReady = () => !!ctx;
 
 const NOTE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -162,7 +162,12 @@ function schedule() {
   if (!ctx || !cur || !songBus) return;
   const spb = 60 / cur.song.bpm / 4; // seconds per 16th step
   const ahead = ctx.currentTime + 0.15;
-  while (cur.start + cur.nextStep * spb < ahead) {
+  // If timers were throttled (background tab, busy phone), never try to "catch up"
+  // by scheduling every missed note at once: that can stall iOS. Skip ahead instead.
+  const due = Math.floor((ctx.currentTime - cur.start) / spb);
+  if (cur.nextStep < due - 2) cur.nextStep = due;
+  let guard = 0;
+  while (guard++ < 64 && cur.start + cur.nextStep * spb < ahead) {
     const abs = cur.nextStep;
     const loopIdx = abs % cur.loopSteps;
     if (!cur.song.loop && abs >= cur.loopSteps) { const c = cur; setTimeout(() => { if (cur === c) stopMusic(0.5); }, 1500); clearInterval(timer!); timer = null; return; }

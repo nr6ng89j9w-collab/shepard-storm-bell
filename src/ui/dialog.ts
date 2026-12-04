@@ -115,6 +115,9 @@ export class Dialog {
     }
   }
 
+  /** Drop any open dialogue without resolving it (used by the stuck-recovery button). */
+  reset() { this.resolve = undefined; this.choiceState = undefined; this.page?.close(); this.page = undefined; }
+
   advance() {
     if (!this.resolve) return;
     const cur = this.pages[this.idx] || '';

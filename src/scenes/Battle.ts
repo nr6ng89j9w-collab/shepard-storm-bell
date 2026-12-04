@@ -1,3 +1,4 @@
+import { showOops } from '../core/guard';
 import Phaser from 'phaser';
 import { view } from '../core/display';
 import { input } from '../core/input';
@@ -202,7 +203,10 @@ export class Battle extends Phaser.Scene {
     if (this.opts.prologue && !this.rainG) { this.rainG = this.add.graphics().setDepth(5000); this.layer.add(this.rainG); }
   }
 
-  update(_t: number, dt: number) {
+  update(t: number, dt: number) {
+    try { this.tick(t, dt); } catch (e: any) { console.error(e); showOops('Battle: ' + (e?.message || e)); }
+  }
+  tick(_t: number, dt: number) {
     this.ui.update();
     if (this.rainG) {
       const g = this.rainG; g.clear(); const W = this.W(), H = this.H();

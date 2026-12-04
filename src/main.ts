@@ -11,6 +11,9 @@ import { Title } from './scenes/Title';
 import { World } from './scenes/World';
 import { Battle } from './scenes/Battle';
 
+import { initGuards, watchCanvas, initStuckButton } from './core/guard';
+initGuards();
+initStuckButton();
 measure();
 initInput();
 input.onGesture(() => unlockAudio());
@@ -27,6 +30,8 @@ const game = new Phaser.Game({
   scene: [Boot, Title, World, Battle],
   banner: false,
 });
+
+game.events.once('ready', () => watchCanvas(game.canvas));
 
 // ---- follow the real viewport: rotation, Safari bars appearing, iPad split view
 let t: number | undefined;

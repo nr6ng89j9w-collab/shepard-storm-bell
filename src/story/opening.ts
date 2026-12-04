@@ -231,8 +231,13 @@ export const gym: MapDef = {
     { id: 'hoop', x: 7, y: 1, verb: 'Look', talk: async (w) => { await w.say('andrew', 'One day I will dunk on that. One day.'); } },
     { id: 'doors', x: 8, y: 11, wide: 1, verb: 'Open', talk: async (w) => { await w.narrate('The hall doors are locked. Coach was serious.'); } },
     { id: 'bleach', x: 2, y: 5, tall: 3, verb: 'Look', talk: async (w) => { await w.narrate("Andrew's backpack and your lunchbox, on the bleachers. Somebody carved 'MR. P IS A ROBOT' into the wood."); } },
-    { id: 'equip', x: 17, y: 1, verb: 'Look', when: () => !flag('gym_open'), talk: async (w) => { await w.narrate('The equipment room door. Coach keeps the good dodgeballs in there.'); } },
-    { id: 'equipGo', x: 17, y: 2, kind: 'trigger', solid: false, when: () => !!flag('gym_open'), step: async () => {} },
+    { id: 'equip', x: 17, y: 1, verb: 'Look', when: () => !flag('gym_open'), talk: async (w) => {
+      await w.narrate('The equipment room door. Locked. Coach keeps the good dodgeballs in there.');
+      const n = balls();
+      if (n < 3) await w.say('andrew', `Balls first, Shep. ${3 - n} still on the floor. Then the bin. Then PIZZA.`);
+      else await w.say('andrew', "Bin's over there by the middle. Drop the balls in and we're free.");
+    } },
+    { id: 'equipGo', x: 17, y: 2, kind: 'trigger', solid: false, when: () => !!flag('gym_open'), step: throughDoor },
     { id: 'equipIn', x: 17, y: 1, verb: 'Go in', when: () => !!flag('gym_open'), talk: throughDoor },
   ],
 };

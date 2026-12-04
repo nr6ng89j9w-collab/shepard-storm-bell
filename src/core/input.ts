@@ -106,13 +106,41 @@ export function initInput() {
     padDir = d;
     setPadVisual(d);
   };
+  // Touch is handled with Touch Events (non-passive, preventDefault) because on iOS
+  // that is the only way to stop Safari or a host app from turning a drag on the
+  // D-pad into a page scroll / sheet swipe (which cancels pointer events = "stuck").
+  // Mouse and pen still use Pointer Events.
+  let padTouch: number | null = null;
+  const fromXY = (x: number, y: number) => padFrom({ clientX: x, clientY: y } as PointerEvent);
+  pad.addEventListener('touchstart', (e) => {
+    gesture(); e.preventDefault();
+    const t = e.changedTouches[0];
+    if (!t) return;
+    padTouch = t.identifier;
+    padSet(fromXY(t.clientX, t.clientY) as Dir | null);
+  }, { passive: false });
+  pad.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) if (t.identifier === padTouch) padSet(fromXY(t.clientX, t.clientY) as Dir | null);
+  }, { passive: false });
+  const padTouchEnd = (e: TouchEvent) => {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) if (t.identifier === padTouch) { padTouch = null; padSet(null); }
+    // safety: no fingers left on the pad at all
+    if (!Array.from(e.touches).some((t) => t.identifier === padTouch)) { padTouch = null; padSet(null); }
+  };
+  pad.addEventListener('touchend', padTouchEnd, { passive: false });
+  pad.addEventListener('touchcancel', padTouchEnd, { passive: false });
+
+  const isTouch = (e: PointerEvent) => e.pointerType === 'touch';
   pad.addEventListener('pointerdown', (e) => {
+    if (isTouch(e)) return;
     gesture(); e.preventDefault();
     padPointer = e.pointerId;
     try { pad.setPointerCapture(e.pointerId); } catch { /* ok */ }
     padSet(padFrom(e) as Dir | null);
   });
-  pad.addEventListener('pointermove', (e) => { if (e.pointerId === padPointer) { e.preventDefault(); padSet(padFrom(e) as Dir | null); } });
+  pad.addEventListener('pointermove', (e) => { if (!isTouch(e) && e.pointerId === padPointer) { e.preventDefault(); padSet(padFrom(e) as Dir | null); } });
   const padEnd = (e: PointerEvent) => { if (e.pointerId === padPointer) { padPointer = null; padSet(null); } };
   pad.addEventListener('pointerup', padEnd);
   pad.addEventListener('pointercancel', padEnd);
@@ -122,12 +150,30 @@ export function initInput() {
   const bindBtn = (id: string, onDown: () => void, onUp?: () => void) => {
     const el = document.getElementById(id)!;
     let pid: number | null = null;
+    let tid: number | null = null;
+    const down = () => { el.classList.add('down'); onDown(); };
+    const upNow = () => { el.classList.remove('down'); onUp?.(); };
+    el.addEventListener('touchstart', (e) => {
+      gesture(); e.preventDefault(); e.stopPropagation();
+      const t = e.changedTouches[0];
+      if (!t || tid !== null) return;
+      tid = t.identifier; down();
+    }, { passive: false });
+    const tEnd = (e: TouchEvent) => {
+      e.preventDefault();
+      if (tid === null) return;
+      if (Array.from(e.changedTouches).some((t) => t.identifier === tid) || !Array.from(e.touches).some((t) => t.identifier === tid)) { tid = null; upNow(); }
+    };
+    el.addEventListener('touchend', tEnd, { passive: false });
+    el.addEventListener('touchcancel', tEnd, { passive: false });
+    el.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     el.addEventListener('pointerdown', (e) => {
+      if (isTouch(e)) return;
       gesture(); e.preventDefault(); e.stopPropagation();
       pid = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch { /* ok */ }
-      el.classList.add('down'); onDown();
+      down();
     });
-    const up = (e: PointerEvent) => { if (e.pointerId !== pid) return; pid = null; el.classList.remove('down'); onUp?.(); };
+    const up = (e: PointerEvent) => { if (e.pointerId !== pid) return; pid = null; upNow(); };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('lostpointercapture', up);
@@ -135,13 +181,18 @@ export function initInput() {
   bindBtn('btnA', () => { edges.a++; aHeld = true; }, () => { aHeld = false; });
   bindBtn('btnMenu', () => { edges.menu++; });
 
+  // If the controls hide (a scene starts) while a finger is down, forget that finger.
+  new MutationObserver(() => { if (!document.body.classList.contains('explore')) { padTouch = null; } })
+    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
   // The canvas counts as a gesture surface too (for audio unlock).
   document.getElementById('game')!.addEventListener('pointerdown', () => gesture());
   // block page gestures: scrolling, pinch zoom, double-tap zoom, long-press menus
   const stop = (e: Event) => e.preventDefault();
   document.addEventListener('touchmove', stop, { passive: false });
+  document.getElementById('game')!.addEventListener('touchstart', (e) => { gesture(); e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', stop as EventListener);
   document.addEventListener('contextmenu', stop);
   let lastTouch = 0;
-  document.addEventListener('touchend', (e) => { const t = Date.now(); if (t - lastTouch < 350) e.preventDefault(); lastTouch = t; }, { passive: false });
+  document.addEventListener('touchend', (e) => { gesture(); const t = Date.now(); if (t - lastTouch < 350) e.preventDefault(); lastTouch = t; }, { passive: false });
 }

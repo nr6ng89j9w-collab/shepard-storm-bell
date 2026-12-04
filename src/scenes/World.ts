@@ -9,6 +9,7 @@ import { animateTiles } from '../art/atlas';
 import { UI, Page, COL, safeRect } from '../ui/ui';
 import { Dialog } from '../ui/dialog';
 import { openMenu } from '../ui/menu';
+import { showOops, setStuck } from '../core/guard';
 import { MAPS } from '../data/maps';
 import { MapDef, Obj, Facing } from '../data/mapkit';
 import { SPEAKERS, kidSheet } from '../data/speakers';
@@ -249,7 +250,32 @@ export class World extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------- loop
-  update(_t: number, dtRaw: number) {
+  stuckMs = 0;
+  stuckSince = 0;
+  update(t: number, dtRaw: number) {
+    try { this.tick(t, dtRaw); } catch (e: any) { console.error(e); showOops('World: ' + (e?.message || e)); }
+    // stall watchdog: a script is running but there is nothing to read or tap
+    const idleScript = this.busy > 0 && !this.dialog.resolve && !this.battleActive && !(this.ui.top()?.btns.length);
+    if (!idleScript) this.stuckSince = 0; else if (!this.stuckSince) this.stuckSince = performance.now();
+    this.stuckMs = this.stuckSince ? performance.now() - this.stuckSince : 0;
+    setStuck(this.stuckMs > 12000, () => this.unstick());
+  }
+  /** Escape hatch for any stalled cutscene: drop the script and reload the current map where the player stands. */
+  unstick() {
+    this.stuckMs = 0;
+    this.stuckSince = 0;
+    this.busy = 0;
+    this.ui.clearAll();
+    this.dialog.reset();
+    this.camTarget = null;
+    this.camOverride = null;
+    this.cameras.main.resetFX();
+    this.cameras.main.setAlpha(1);
+    const p = this.player;
+    this.loadMap(G.map, p ? p.tx : G.x, p ? p.ty : G.y, G.facing);
+    input.clearHeld();
+  }
+  tick(_t: number, dtRaw: number) {
     const dt = Math.min(dtRaw, 50);
     if (!this.battleActive) G.playMs += dt;
     this.tileT += dt;

@@ -1,3 +1,4 @@
+import { currentGoal } from '../story/goal';
 import { UI, Page, COL, safeRect } from './ui';
 import { view } from '../core/display';
 import { G, KIDS, ITEMS, xpForLevel, KidId } from '../core/state';
@@ -144,13 +145,15 @@ export function openMenu(w: World, onClose: () => void) {
     ];
     const cols = view.landscape ? 2 : 1;
     const rows = Math.ceil(items.length / cols);
-    const W = cols * bw + (cols - 1) * 12 + 40, H = rows * (bh + 10) + view.fs * 3.4 + 20;
+    const goal = currentGoal();
+    const W = cols * bw + (cols - 1) * 12 + 40, H = rows * (bh + 10) + view.fs * 5.6 + 20;
     const x = Math.round(view.cssW / 2 - W / 2), y = Math.round(r.y + (r.h - H) / 2);
     p.rect(0, 0, view.cssW, view.cssH, 0x000000, 0.45);
     p.panel(x, y, W, H, 0.97);
     p.text(x + 20, y + 14, `${w.map.name}`, { color: COL.gold });
     p.text(x + 20, y + 14 + view.fs * 1.3, `Last save: ${G.savedAt ? G.label : 'none yet'}`, { size: Math.round(view.fs * 0.72), color: COL.dim });
-    items.forEach(([label, fn], i) => p.button(x + 20 + (i % cols) * (bw + 12), y + view.fs * 3.4 + Math.floor(i / cols) * (bh + 10), bw, bh, label, fn));
+    p.text(x + 20, y + 14 + view.fs * 2.4, `Goal: ${goal}`, { size: Math.round(view.fs * 0.78), color: COL.ink, wrap: W - 40 });
+    items.forEach(([label, fn], i) => p.button(x + 20 + (i % cols) * (bw + 12), y + view.fs * 5.6 + Math.floor(i / cols) * (bh + 10), bw, bh, label, fn));
     p.onBack = () => { p.close(); onClose(); };
   };
   const confirmTitle = () => {
