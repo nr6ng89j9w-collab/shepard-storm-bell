@@ -61,3 +61,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 (window as any).__game = game;
+import { G as _G } from "./core/state";
+Object.defineProperty(window, "__G", { get: () => _G });
+// test hook: write a save of the current state (used by the automated playthrough)
+(window as any).__saveNow = () => writeSave();

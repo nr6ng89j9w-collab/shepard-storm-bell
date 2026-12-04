@@ -91,9 +91,11 @@ export class Title extends Phaser.Scene {
     items.push(['Sound & Text', () => { p.close(); soundPage(this.ui, () => this.build()); }]);
     const gap = 12;
     const totalH = items.length * (bh + gap);
-    const y0 = landscape ? Math.max(titleY + big * 2.4, r.y + r.h - totalH) : r.y + r.h * 0.5;
+    const footH = view.fs * 1.4;
+    const y0 = landscape ? Math.max(titleY + big * 2.4, r.y + r.h - totalH - footH) : r.y + r.h * 0.5;
+    const showFoot = y0 + totalH - gap + footH * 0.6 <= r.y + r.h;
     items.forEach(([l, f, sub], i) => p.button(view.cssW / 2 - bw / 2, y0 + i * (bh + gap), bw, bh, l, f, { sub, size: Math.round(view.fs * 1.05), fill: i === 0 ? 0x2a3a6e : 0x1e2850 }));
-    p.text(view.cssW / 2, r.y + r.h - view.fs * 0.9, 'An original adventure for Shepard · v1.0 · Chapter 1', { size: Math.round(view.fs * 0.62), align: 'center', color: COL.dim });
+    if (showFoot) p.text(view.cssW / 2, r.y + r.h - view.fs * 0.7, 'An original adventure for Shepard · v1.0 · Chapter 1', { size: Math.round(view.fs * 0.62), align: 'center', color: COL.dim });
     if (save?.recovered) p.text(view.cssW / 2, y0 - view.fs * 1.6, 'Your last save was damaged, so the backup save was restored.', { size: Math.round(view.fs * 0.75), align: 'center', color: COL.gold, wrap: r.w });
     p.showFocus = true;
     p.redraw();

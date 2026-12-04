@@ -411,16 +411,16 @@ export class World extends Phaser.Scene {
     if (!kind || kind === 'none') return;
     const wv = this.cameras.main.worldView;
     const n = kind === 'snow' ? 70 : 90;
-    while (this.weather.length < n) this.weather.push({ x: Math.random() * wv.width, y: Math.random() * wv.height, v: 0.5 + Math.random(), s: Math.random() });
+    while (this.weather.length < n) this.weather.push({ x: Math.random(), y: Math.random(), v: 0.5 + Math.random(), s: Math.random() });
+    const W = wv.width, H = wv.height;
     for (const p of this.weather) {
       if (kind === 'snow') {
-        p.y += dt * 0.02 * p.v; p.x += Math.sin((p.y + p.s * 100) / 20) * 0.15;
-        g.fillStyle(0xffffff, 0.6 + p.s * 0.4); g.fillRect(Math.round(wv.x + (p.x % wv.width + wv.width) % wv.width), Math.round(wv.y + (p.y % wv.height)), p.s > 0.7 ? 2 : 1, p.s > 0.7 ? 2 : 1);
-      } else {
-        p.y += dt * 0.25 * p.v; p.x -= dt * 0.06;
-        const x = wv.x + ((p.x % wv.width) + wv.width) % wv.width, y = wv.y + (p.y % wv.height);
-        g.lineStyle(1, 0x8aa0d0, 0.55); g.lineBetween(x, y, x - 2, y + 6);
-      }
+        p.y += (dt * 0.02 * p.v) / H; p.x += (Math.sin((p.y * H + p.s * 100) / 20) * 0.15) / W;
+      } else { p.y += (dt * 0.25 * p.v) / H; p.x -= (dt * 0.06) / W; }
+      p.x = ((p.x % 1) + 1) % 1; p.y = ((p.y % 1) + 1) % 1;
+      const x = Math.round(wv.x + p.x * W), y = Math.round(wv.y + p.y * H);
+      if (kind === 'snow') { g.fillStyle(0xffffff, 0.6 + p.s * 0.4); g.fillRect(x, y, p.s > 0.7 ? 2 : 1, p.s > 0.7 ? 2 : 1); }
+      else { g.lineStyle(1, 0x8aa0d0, 0.55); g.lineBetween(x, y, x - 2, y + 6); }
     }
   }
 

@@ -83,7 +83,7 @@ async function bellTop(w: World) {
 }
 
 export const prologue: MapDef = {
-  id: 'prologue', name: 'The Storm Tower', music: 'prologue', w: 16, h: 17, grid: prologueGrid(), bg: 0x10121e,
+  id: 'prologue', name: 'The Storm Tower', music: 'prologue', party: ['ch_brannoc', 'ch_edric', 'ch_ilse'], w: 16, h: 17, grid: prologueGrid(), bg: 0x10121e,
   weather: () => (G.flags.pro_still ? 'none' : 'rain'),
   tint: () => ({ color: 0x0a1030, alpha: 0.18 }),
   enter: prologueEnter,
