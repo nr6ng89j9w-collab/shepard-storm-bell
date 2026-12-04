@@ -451,6 +451,7 @@ export class World extends Phaser.Scene {
   async run(fn: () => Promise<void>) {
     this.busy++;
     input.clearHeld();
+    (window as any).__lastScript = fn.toString().slice(0, 160) + ' @' + (this.map?.id ?? '');
     try { await fn(); } catch (e) { console.error(e); }
     this.busy = Math.max(0, this.busy - 1);
     input.flush();

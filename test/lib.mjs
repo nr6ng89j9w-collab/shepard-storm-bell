@@ -86,7 +86,7 @@ export class Driver {
       if (s.busy === 0 && !s.moving && !s.sleeping) { idle++; if (idle > 2) return s; }
       await sleep(120);
     }
-    throw new Error('settle timeout ' + JSON.stringify(await this.world()));
+    throw new Error('settle timeout ' + JSON.stringify(await this.world()) + ' script=' + (await this.ev(() => window.__lastScript)) + ' ui=' + (await this.ev(() => { const t = window.__world?.ui.top(); return t ? JSON.stringify(t.btns?.map((b) => b.label)) : 'none'; })));
   }
 
   async pathTo(tx, ty, adjacent = false) {
