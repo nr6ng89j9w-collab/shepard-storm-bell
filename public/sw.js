@@ -1,6 +1,6 @@
 // Offline support for the Home Screen app. Pages: network first (so updates arrive).
 // Hashed assets: cache first. Bump VERSION to drop old caches.
-const VERSION = 'stormbell-v1';
+const VERSION = 'stormbell-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])).then(() => self.skipWaiting()));
 });
